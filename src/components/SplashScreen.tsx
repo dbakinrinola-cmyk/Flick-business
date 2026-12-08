@@ -7,25 +7,29 @@ interface SplashScreenProps {
 
 export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
   const [phase, setPhase] = useState<'dark' | 'light' | 'writing' | 'tagline' | 'glow' | 'exit'>('dark');
+  const [launchScale] = useState(() =>
+    typeof window !== 'undefined' && window.sessionStorage.getItem('flick_splash_seen') === 'true'
+      ? 0.4
+      : 1
+  );
 
   useEffect(() => {
-    const hasLaunchedBefore = window.sessionStorage.getItem('flick_splash_seen') === 'true';
-    const scale = hasLaunchedBefore ? 0.36 : 1;
-
     const timers = [
-      window.setTimeout(() => setPhase('light'), Math.round(180 * scale)),
-      window.setTimeout(() => setPhase('writing'), Math.round(450 * scale)),
-      window.setTimeout(() => setPhase('tagline'), Math.round(2350 * scale)),
-      window.setTimeout(() => setPhase('glow'), Math.round(3000 * scale)),
+      window.setTimeout(() => setPhase('light'), Math.round(180 * launchScale)),
+      window.setTimeout(() => setPhase('writing'), Math.round(420 * launchScale)),
+      window.setTimeout(() => setPhase('tagline'), Math.round(3050 * launchScale)),
+      window.setTimeout(() => setPhase('glow'), Math.round(3650 * launchScale)),
       window.setTimeout(() => {
         setPhase('exit');
         window.sessionStorage.setItem('flick_splash_seen', 'true');
-      }, Math.round(3550 * scale)),
-      window.setTimeout(() => onComplete(), Math.round(4050 * scale)),
+      }, Math.round(4250 * launchScale)),
+      window.setTimeout(() => onComplete(), Math.round(4750 * launchScale)),
     ];
 
     return () => timers.forEach(clearTimeout);
-  }, [onComplete]);
+  }, [onComplete, launchScale]);
+
+  const writingDuration = 2.6 * launchScale;
 
   const particles = [
     { x: '18%', y: '28%', size: 3, delay: 0.1 },
@@ -82,10 +86,10 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
                   scale: phase === 'glow' ? 1.12 : 0.95,
                 }}
                 transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-                className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-r from-orange-500/40 via-amber-400/30 to-orange-600/40 blur-2xl"
+                className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-r from-blue-500/40 via-sky-400/30 to-blue-600/40 blur-2xl"
               />
 
-              {/* Smooth left-to-right cursive reveal with luminous pen trail */}
+              {/* Smooth slow left-to-right cursive reveal with luminous blue pen trail */}
               <div className="relative overflow-hidden py-3 px-4">
                 <motion.div
                   initial={{ clipPath: 'inset(0 100% 0 0)' }}
@@ -94,25 +98,25 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
                       ? { clipPath: 'inset(0 100% 0 0)' }
                       : { clipPath: 'inset(0 0% 0 0)' }
                   }
-                  transition={{ duration: 1.85, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: writingDuration, ease: [0.37, 0, 0.63, 1] }}
                   className="relative"
                 >
                   <span
-                    className="font-splash select-none text-7xl sm:text-8xl tracking-normal text-white drop-shadow-[0_0_24px_rgba(255,90,31,0.55)]"
+                    className="font-splash select-none text-7xl sm:text-8xl tracking-normal text-sky-400 drop-shadow-[0_0_28px_rgba(59,130,246,0.8)]"
                     style={{ lineHeight: 1.15 }}
                   >
                     Flick
                   </span>
                 </motion.div>
 
-                {/* Luminous pen tip trailing left-to-right during writing */}
+                {/* Luminous blue pen tip trailing left-to-right during slow writing */}
                 {phase === 'writing' && (
                   <motion.div
                     aria-hidden="true"
                     initial={{ left: '4%', opacity: 0 }}
                     animate={{ left: '94%', opacity: [0, 1, 1, 0] }}
-                    transition={{ duration: 1.85, ease: [0.22, 1, 0.36, 1] }}
-                    className="pointer-events-none absolute top-1/2 -translate-y-1/2 h-3 w-3 rounded-full bg-amber-300 shadow-[0_0_18px_6px_rgba(255,138,0,0.75)]"
+                    transition={{ duration: writingDuration, ease: [0.37, 0, 0.63, 1] }}
+                    className="pointer-events-none absolute top-1/2 -translate-y-1/2 h-3 w-3 rounded-full bg-sky-300 shadow-[0_0_18px_6px_rgba(59,130,246,0.85)]"
                   />
                 )}
               </div>

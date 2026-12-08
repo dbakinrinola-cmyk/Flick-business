@@ -19,7 +19,7 @@ import {
   DEMO_PROJECTS,
   DEMO_VIDEOS,
 } from './demoData';
-import { db, handleFirestoreError, OperationType } from './firebase';
+import { db, handleFirestoreError, isFirestoreOfflineError, OperationType } from './firebase';
 import type {
   ApplicationItem,
   CommentItem,
@@ -152,11 +152,11 @@ export async function publishDraftVideo(videoId: string) {
 export async function toggleVideoLike(video: VideoPost, userId: string, currentlyLiked: boolean) {
   const likeRef = doc(db, 'videos', video.id, 'likes', userId);
   const videoRef = doc(db, 'videos', video.id);
-  const snap = await getDoc(videoRef);
-  if (!snap.exists()) {
-    return { persisted: false };
-  }
   try {
+    const snap = await getDoc(videoRef);
+    if (!snap.exists()) {
+      return { persisted: false };
+    }
     const nextLikes = Math.max(0, (snap.data().likesCount || 0) + (currentlyLiked ? -1 : 1));
     if (currentlyLiked) {
       await deleteDoc(likeRef);
@@ -166,6 +166,7 @@ export async function toggleVideoLike(video: VideoPost, userId: string, currentl
     await updateDoc(videoRef, { likesCount: nextLikes, updatedAt: serverTimestamp() });
     return { persisted: true };
   } catch (err) {
+    if (isFirestoreOfflineError(err)) return { persisted: false };
     handleFirestoreError(err, OperationType.WRITE, `videos/${video.id}/likes/${userId}`);
   }
 }
@@ -174,11 +175,11 @@ export async function toggleVideoSave(video: VideoPost, userId: string, currentl
   const saveId = `${userId}_${video.id}`;
   const saveRef = doc(db, 'saves', saveId);
   const videoRef = doc(db, 'videos', video.id);
-  const snap = await getDoc(videoRef);
-  if (!snap.exists()) {
-    return { persisted: false };
-  }
   try {
+    const snap = await getDoc(videoRef);
+    if (!snap.exists()) {
+      return { persisted: false };
+    }
     const nextSaves = Math.max(0, (snap.data().savesCount || 0) + (currentlySaved ? -1 : 1));
     if (currentlySaved) {
       await deleteDoc(saveRef);
@@ -188,6 +189,7 @@ export async function toggleVideoSave(video: VideoPost, userId: string, currentl
     await updateDoc(videoRef, { savesCount: nextSaves, updatedAt: serverTimestamp() });
     return { persisted: true };
   } catch (err) {
+    if (isFirestoreOfflineError(err)) return { persisted: false };
     handleFirestoreError(err, OperationType.WRITE, `saves/${saveId}`);
   }
 }
@@ -230,7 +232,6 @@ export async function addVideoComment(
 ): Promise<CommentItem> {
   const id = generateId('cmt');
   const videoRef = doc(db, 'videos', video.id);
-  const snap = await getDoc(videoRef);
   const item: CommentItem = stripUndefined({
     id,
     videoId: video.id,
@@ -239,10 +240,11 @@ export async function addVideoComment(
     authorPhotoUrl: author.photoUrl,
     text,
   });
-  if (!snap.exists()) {
-    return item;
-  }
   try {
+    const snap = await getDoc(videoRef);
+    if (!snap.exists()) {
+      return item;
+    }
     await setDoc(doc(db, 'videos', video.id, 'comments', id), {
       ...item,
       createdAt: serverTimestamp(),
@@ -253,6 +255,7 @@ export async function addVideoComment(
     });
     return item;
   } catch (err) {
+    if (isFirestoreOfflineError(err)) return item;
     handleFirestoreError(err, OperationType.CREATE, `videos/${video.id}/comments/${id}`);
   }
 }
@@ -321,11 +324,11 @@ export async function fetchUserFollows(uid: string): Promise<string[]> {
 export async function toggleFollowCreator(followerId: string, targetId: string, isFollowing: boolean) {
   const followId = `${followerId}_${targetId}`;
   const targetRef = doc(db, 'profiles', targetId);
-  const targetSnap = await getDoc(targetRef);
-  if (!targetSnap.exists()) {
-    return { persisted: false };
-  }
   try {
+    const targetSnap = await getDoc(targetRef);
+    if (!targetSnap.exists()) {
+      return { persisted: false };
+    }
     if (isFollowing) {
       await deleteDoc(doc(db, 'follows', followId));
       await updateDoc(targetRef, {
@@ -345,6 +348,7 @@ export async function toggleFollowCreator(followerId: string, targetId: string, 
     }
     return { persisted: true };
   } catch (err) {
+    if (isFirestoreOfflineError(err)) return { persisted: false };
     handleFirestoreError(err, OperationType.WRITE, `follows/${followId}`);
   }
 }
@@ -380,11 +384,11 @@ export async function sendConnectionRequest(
     goal,
     status: 'pending',
   };
-  const recipientSnap = await getDoc(doc(db, 'profiles', recipientId));
-  if (!recipientSnap.exists()) {
-    return { persisted: false, connection };
-  }
   try {
+    const recipientSnap = await getDoc(doc(db, 'profiles', recipientId));
+    if (!recipientSnap.exists()) {
+      return { persisted: false, connection };
+    }
     await setDoc(doc(db, 'connections', id), {
       requesterId,
       recipientId,
@@ -397,6 +401,7 @@ export async function sendConnectionRequest(
     });
     return { persisted: true, connection };
   } catch (err) {
+    if (isFirestoreOfflineError(err)) return { persisted: false, connection };
     handleFirestoreError(err, OperationType.CREATE, `connections/${id}`);
   }
 }
@@ -620,11 +625,11 @@ export async function applyToOpportunity(
     ...(portfolioUrl ? { portfolioUrl } : {}),
     status: 'submitted',
   };
-  const oppSnap = await getDoc(doc(db, 'opportunities', opportunityId));
-  if (!oppSnap.exists()) {
-    return { persisted: false, application };
-  }
   try {
+    const oppSnap = await getDoc(doc(db, 'opportunities', opportunityId));
+    if (!oppSnap.exists()) {
+      return { persisted: false, application };
+    }
     await setDoc(doc(db, 'opportunities', opportunityId, 'applications', id), {
       ...application,
       createdAt: serverTimestamp(),
@@ -632,6 +637,7 @@ export async function applyToOpportunity(
     });
     return { persisted: true, application };
   } catch (err) {
+    if (isFirestoreOfflineError(err)) return { persisted: false, application };
     handleFirestoreError(err, OperationType.CREATE, `opportunities/${opportunityId}/applications/${id}`);
   }
 }
@@ -650,9 +656,9 @@ export async function fetchCommunities(): Promise<CommunityItem[]> {
 
 export async function joinCommunity(communityId: string, user: Profile) {
   const commRef = doc(db, 'communities', communityId);
-  const snap = await getDoc(commRef);
-  if (!snap.exists()) return { persisted: false };
   try {
+    const snap = await getDoc(commRef);
+    if (!snap.exists()) return { persisted: false };
     await setDoc(doc(db, 'communities', communityId, 'members', user.uid), {
       userId: user.uid,
       displayName: user.displayName,
@@ -664,6 +670,7 @@ export async function joinCommunity(communityId: string, user: Profile) {
     });
     return { persisted: true };
   } catch (err) {
+    if (isFirestoreOfflineError(err)) return { persisted: false };
     handleFirestoreError(err, OperationType.WRITE, `communities/${communityId}/members/${user.uid}`);
   }
 }

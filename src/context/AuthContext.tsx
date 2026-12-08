@@ -22,6 +22,7 @@ import {
   db,
   googleProvider,
   handleFirestoreError,
+  isFirestoreOfflineError,
   OperationType,
 } from '../lib/firebase';
 import type {
@@ -105,6 +106,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const tokenRef = useRef<string | null>(null);
   const authModeRef = useRef<'jwt' | 'firebase' | null>(null);
+  const syncInFlightRef = useRef<Map<string, Promise<void>>>(new Map());
 
   const applySession = useCallback((session: AuthSessionResponse) => {
     tokenRef.current = session.accessToken;
@@ -166,30 +168,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     []
   );
 
-  const syncFirebaseUserDocs = useCallback(async (fbUser: FirebaseUser) => {
-    const isBootstrapAdmin =
-      fbUser.email?.toLowerCase() === BOOTSTRAP_ADMIN_EMAIL.toLowerCase() && fbUser.emailVerified;
-
-    let adminDocExists = false;
-    try {
-      const adminSnap = await getDoc(doc(db, 'admins', fbUser.uid));
-      adminDocExists = adminSnap.exists();
-    } catch {
-      adminDocExists = false;
-    }
-    const adminStatus = isBootstrapAdmin || adminDocExists;
-    setIsAdmin(adminStatus);
-
-    const userRef = doc(db, 'users', fbUser.uid);
-    let userSnap;
-    try {
-      userSnap = await getDoc(userRef);
-    } catch (err) {
-      handleFirestoreError(err, OperationType.GET, `users/${fbUser.uid}`);
+  const syncFirebaseUserDocs = useCallback((fbUser: FirebaseUser) => {
+    const existingSync = syncInFlightRef.current.get(fbUser.uid);
+    if (existingSync) {
+      return existingSync;
     }
 
-    if (!userSnap.exists()) {
-      const initialPrivate: UserPrivate = {
+    const run = (async () => {
+      const isBootstrapAdmin =
+        fbUser.email?.toLowerCase() === BOOTSTRAP_ADMIN_EMAIL.toLowerCase() && fbUser.emailVerified;
+
+      let adminDocExists = false;
+      try {
+        const adminSnap = await getDoc(doc(db, 'admins', fbUser.uid));
+        adminDocExists = adminSnap.exists();
+      } catch {
+        adminDocExists = false;
+      }
+      const adminStatus = isBootstrapAdmin || adminDocExists;
+      setIsAdmin(adminStatus);
+
+      const fallbackPrivate: UserPrivate = {
         uid: fbUser.uid,
         email: fbUser.email || '',
         role: adminStatus ? 'admin' : 'creator',
@@ -198,31 +197,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         blockedUids: [],
         notificationsEnabled: true,
       };
-      try {
-        await setDoc(userRef, {
-          ...initialPrivate,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-        setPrivateSettings(initialPrivate);
-      } catch (err) {
-        handleFirestoreError(err, OperationType.CREATE, `users/${fbUser.uid}`);
-      }
-    } else {
-      setPrivateSettings(userSnap.data() as UserPrivate);
-    }
 
-    const profileRef = doc(db, 'profiles', fbUser.uid);
-    let profileSnap;
-    try {
-      profileSnap = await getDoc(profileRef);
-    } catch (err) {
-      handleFirestoreError(err, OperationType.GET, `profiles/${fbUser.uid}`);
-    }
-
-    if (!profileSnap.exists()) {
       const displayName = fbUser.displayName || 'New Flick Creator';
-      const initialProfile: Profile = {
+      const fallbackProfile: Profile = {
         uid: fbUser.uid,
         displayName,
         handle: makeHandle(displayName, fbUser.uid),
@@ -244,19 +221,77 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isDemo: false,
         status: 'active',
       };
+
+      const userRef = doc(db, 'users', fbUser.uid);
+      let userSnap;
       try {
-        await setDoc(profileRef, {
-          ...initialProfile,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-        setProfile(initialProfile);
+        userSnap = await getDoc(userRef);
       } catch (err) {
-        handleFirestoreError(err, OperationType.CREATE, `profiles/${fbUser.uid}`);
+        if (isFirestoreOfflineError(err)) {
+          setPrivateSettings((prev) => prev || fallbackPrivate);
+          setProfile((prev) => prev || fallbackProfile);
+          return;
+        }
+        handleFirestoreError(err, OperationType.GET, `users/${fbUser.uid}`);
       }
-    } else {
-      setProfile(profileSnap.data() as Profile);
-    }
+
+      if (!userSnap.exists()) {
+        try {
+          await setDoc(userRef, {
+            ...fallbackPrivate,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          setPrivateSettings(fallbackPrivate);
+        } catch (err) {
+          if (isFirestoreOfflineError(err)) {
+            setPrivateSettings((prev) => prev || fallbackPrivate);
+            return;
+          }
+          handleFirestoreError(err, OperationType.CREATE, `users/${fbUser.uid}`);
+        }
+      } else {
+        setPrivateSettings(userSnap.data() as UserPrivate);
+      }
+
+      const profileRef = doc(db, 'profiles', fbUser.uid);
+      let profileSnap;
+      try {
+        profileSnap = await getDoc(profileRef);
+      } catch (err) {
+        if (isFirestoreOfflineError(err)) {
+          setProfile((prev) => prev || fallbackProfile);
+          return;
+        }
+        handleFirestoreError(err, OperationType.GET, `profiles/${fbUser.uid}`);
+      }
+
+      if (!profileSnap.exists()) {
+        try {
+          await setDoc(profileRef, {
+            ...fallbackProfile,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          setProfile(fallbackProfile);
+        } catch (err) {
+          if (isFirestoreOfflineError(err)) {
+            setProfile((prev) => prev || fallbackProfile);
+            return;
+          }
+          handleFirestoreError(err, OperationType.CREATE, `profiles/${fbUser.uid}`);
+        }
+      } else {
+        setProfile(profileSnap.data() as Profile);
+      }
+    })();
+
+    syncInFlightRef.current.set(fbUser.uid, run);
+    return run.finally(() => {
+      if (syncInFlightRef.current.get(fbUser.uid) === run) {
+        syncInFlightRef.current.delete(fbUser.uid);
+      }
+    });
   }, []);
 
   // Silent session restoration via HttpOnly refresh cookie + Firebase listener
@@ -281,37 +316,42 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
       setFirebaseUser(fbUser);
       if (fbUser) {
-        const fbToken = await fbUser.getIdToken();
         try {
-          const session = await exchangeGoogleTokenApi(fbToken);
-          if (mounted) {
-            applySession(session);
+          const fbToken = await fbUser.getIdToken();
+          try {
+            const session = await exchangeGoogleTokenApi(fbToken);
+            if (mounted) {
+              applySession(session);
+            }
+          } catch {
+            if (mounted) {
+              tokenRef.current = fbToken;
+              authModeRef.current = 'firebase';
+              setIdToken(fbToken);
+              setUser({
+                uid: fbUser.uid,
+                email: fbUser.email || '',
+                displayName: fbUser.displayName || 'Flick Creator',
+                photoURL: fbUser.photoURL || undefined,
+                emailVerified: fbUser.emailVerified,
+                username: makeHandle(fbUser.displayName || 'creator', fbUser.uid),
+                accountType: 'Creator',
+                onboardingCompleted: true,
+                role:
+                  fbUser.email?.toLowerCase() === BOOTSTRAP_ADMIN_EMAIL.toLowerCase() &&
+                  fbUser.emailVerified
+                    ? 'admin'
+                    : 'creator',
+                authMode: 'firebase',
+              });
+            }
           }
-        } catch {
-          if (mounted) {
-            tokenRef.current = fbToken;
-            authModeRef.current = 'firebase';
-            setIdToken(fbToken);
-            setUser({
-              uid: fbUser.uid,
-              email: fbUser.email || '',
-              displayName: fbUser.displayName || 'Flick Creator',
-              photoURL: fbUser.photoURL || undefined,
-              emailVerified: fbUser.emailVerified,
-              username: makeHandle(fbUser.displayName || 'creator', fbUser.uid),
-              accountType: 'Creator',
-              onboardingCompleted: true,
-              role:
-                fbUser.email?.toLowerCase() === BOOTSTRAP_ADMIN_EMAIL.toLowerCase() &&
-                fbUser.emailVerified
-                  ? 'admin'
-                  : 'creator',
-              authMode: 'firebase',
-            });
-          }
+          await syncFirebaseUserDocs(fbUser);
+        } catch (err) {
+          console.warn('Firebase auth sync warning:', err);
+        } finally {
+          if (mounted) setAuthReady(true);
         }
-        await syncFirebaseUserDocs(fbUser);
-        if (mounted) setAuthReady(true);
       }
     });
 
@@ -339,7 +379,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const result = await signInWithPopup(auth, googleProvider);
     if (result.user) {
       const fbToken = await result.user.getIdToken();
-      await syncFirebaseUserDocs(result.user);
+      await syncFirebaseUserDocs(result.user).catch((err) => {
+        console.warn('Firestore profile sync deferred during Google sign-in:', err);
+      });
       const session = await exchangeGoogleTokenApi(fbToken);
       applySession(session);
       setAuthModalOpen(false);
@@ -426,7 +468,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
     if (auth.currentUser) {
-      await syncFirebaseUserDocs(auth.currentUser);
+      await syncFirebaseUserDocs(auth.currentUser).catch((err) => {
+        console.warn('Profile refresh Firestore sync skipped:', err);
+      });
     }
   };
 
