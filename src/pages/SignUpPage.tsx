@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { FlickWordmark } from '../components/FlickWordmark';
 import { ImageCropModal } from '../components/ImageCropModal';
 import { useAuth } from '../context/AuthContext';
 import { checkUsernameAvailability, uploadProfileAvatarApi } from '../lib/authClient';
@@ -228,7 +229,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onProfileSynced }) => {
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 font-display font-bold text-lg text-white shadow-lg shadow-orange-500/30">
                 F
               </div>
-              <span className="font-display text-2xl font-bold tracking-tight">Flick</span>
+              <FlickWordmark size="lg" onDark />
             </Link>
 
             <div className="space-y-3 pt-4">
@@ -270,8 +271,10 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onProfileSynced }) => {
             <form onSubmit={handleSubmit} className="space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
-                    Create your Flick account
+                  <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white flex flex-wrap items-baseline gap-1.5">
+                    <span>Create your</span>
+                    <FlickWordmark size="sm" />
+                    <span>account</span>
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     Select your profile type and claim your handle.

@@ -24,6 +24,7 @@ import {
   respondToConnection,
   sendChatMessage,
 } from '../lib/flickApi';
+import { FlickWordmark } from '../components/FlickWordmark';
 import { MediaAvatar } from '../components/MediaAvatar';
 import {
   NETWORKING_GOALS,
@@ -245,8 +246,9 @@ export const ConnectPage: React.FC<ConnectPageProps> = ({
     <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Flick Connect
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white flex items-baseline gap-2">
+            <FlickWordmark size="lg" />
+            <span>Connect</span>
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Purposeful introductions, real-time messaging, and creator communities.

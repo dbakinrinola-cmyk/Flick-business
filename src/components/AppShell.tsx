@@ -22,6 +22,7 @@ import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { useTheme } from '../context/ThemeContext';
 import type { OpportunityItem, Profile } from '../types/flick';
+import { FlickWordmark } from './FlickWordmark';
 import { MediaAvatar } from './MediaAvatar';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -105,9 +106,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-white font-display font-bold text-lg shadow-sm shadow-orange-500/25">
                   F
                 </div>
-                <span className="font-display text-xl font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
-                  Flick
-                </span>
+                <FlickWordmark size="md" />
               </button>
               <button
                 type="button"
@@ -277,9 +276,10 @@ export const AppShell: React.FC<AppShellProps> = ({
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0"
+          className="inline-flex items-center whitespace-nowrap shrink-0 focus-visible:outline-none"
+          aria-label="Flick Home"
         >
-          Flick
+          <FlickWordmark size="sm" />
         </button>
 
         <div className="flex items-center gap-1.5">

@@ -9,6 +9,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { FlickWordmark } from '../components/FlickWordmark';
 import {
   forgotPasswordApi,
   resetPasswordApi,
@@ -40,13 +41,21 @@ export const ForgotPasswordPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#080B12] orange:bg-[#FFF3E8] flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 orange:border-orange-200 bg-white dark:bg-[#101827] p-8 space-y-6 shadow-2xl">
-        <Link
-          to="/login"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-900 dark:hover:text-white"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Back to login</span>
-        </Link>
+        <div className="flex items-center justify-between">
+          <Link to="/" className="inline-flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-orange-500 to-amber-500 font-display font-bold text-sm text-white">
+              F
+            </div>
+            <FlickWordmark size="sm" />
+          </Link>
+          <Link
+            to="/login"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-900 dark:hover:text-white"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back to login</span>
+          </Link>
+        </div>
 
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
@@ -148,6 +157,13 @@ export const ResetPasswordPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#080B12] orange:bg-[#FFF3E8] flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 orange:border-orange-200 bg-white dark:bg-[#101827] p-8 space-y-6 shadow-2xl">
+        <Link to="/" className="inline-flex items-center gap-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-orange-500 to-amber-500 font-display font-bold text-sm text-white">
+            F
+          </div>
+          <FlickWordmark size="sm" />
+        </Link>
+
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
             Create a new password
@@ -275,6 +291,14 @@ export const VerifyEmailPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#080B12] orange:bg-[#FFF3E8] flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 orange:border-orange-200 bg-white dark:bg-[#101827] p-8 text-center space-y-5 shadow-2xl">
+        <div className="flex justify-center">
+          <Link to="/" className="inline-flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-orange-500 to-amber-500 font-display font-bold text-sm text-white">
+              F
+            </div>
+            <FlickWordmark size="sm" />
+          </Link>
+        </div>
         {status === 'loading' && <Loader2 className="h-10 w-10 animate-spin text-orange-500 mx-auto" />}
         {status === 'success' && <CheckCircle2 className="h-12 w-12 text-emerald-500 mx-auto" />}
         {status === 'error' && <AlertCircle className="h-12 w-12 text-rose-500 mx-auto" />}

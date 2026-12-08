@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Eye, EyeOff, Loader2, ShieldCheck, X, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { FlickWordmark } from './FlickWordmark';
 import { useAuth } from '../context/AuthContext';
 
 export const AuthModal: React.FC = () => {
@@ -83,8 +84,9 @@ export const AuthModal: React.FC = () => {
             F
           </div>
           <div>
-            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-              Sign in to Flick
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-white flex items-baseline gap-1.5">
+              <span>Sign in to</span>
+              <FlickWordmark size="sm" />
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Every new creator has a chance.

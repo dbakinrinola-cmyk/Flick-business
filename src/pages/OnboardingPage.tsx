@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Mail, Plus, X, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { FlickWordmark } from '../components/FlickWordmark';
 import { useAuth } from '../context/AuthContext';
 import { resendVerificationApi, updateMyProfileApi } from '../lib/authClient';
 import { NETWORKING_GOALS, VIDEO_CATEGORIES, type Profile } from '../types/flick';
@@ -126,6 +127,18 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({ onProfileSynced 
   return (
     <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#080B12] orange:bg-[#FFF3E8] flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-2xl rounded-3xl border border-slate-200 dark:border-slate-800 orange:border-orange-200 bg-white dark:bg-[#101827] p-6 sm:p-10 space-y-6 shadow-2xl">
+        <div className="flex items-center justify-between gap-3 pb-2 border-b border-slate-100 dark:border-slate-800">
+          <div className="inline-flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 font-display font-bold text-base text-white shadow-sm shadow-orange-500/25">
+              F
+            </div>
+            <FlickWordmark size="md" />
+          </div>
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            Professional Onboarding
+          </span>
+        </div>
+
         <div className="flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-orange-600 dark:text-orange-400">

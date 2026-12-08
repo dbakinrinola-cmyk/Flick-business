@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Eye, EyeOff, Loader2, ShieldCheck, ArrowRight } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { FlickWordmark } from '../components/FlickWordmark';
 import { useAuth } from '../context/AuthContext';
 
 export const LoginPage: React.FC = () => {
@@ -65,9 +66,7 @@ export const LoginPage: React.FC = () => {
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 font-display font-bold text-lg text-white shadow-md shadow-orange-500/25">
               F
             </div>
-            <span className="font-display text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-              Flick
-            </span>
+            <FlickWordmark size="md" />
           </Link>
           <Link to="/signup" className="text-xs font-semibold text-orange-600 dark:text-orange-400 hover:underline">
             Create account
