@@ -1,11 +1,31 @@
-<div align="center">
+# Flick — Every New Creator Has a Chance
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+**Create. Share. Discover. Connect. Grow.**
 
-  <h1>Built with AI Studio</h2>
+Flick is a creator-first professional social networking platform combining an immersive vertical video feed with purposeful networking, real-time messaging, career opportunities, a creator studio, and an AI Networking Assistant.
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## Stack
+- **Frontend:** React, TypeScript, Vite, Tailwind CSS, Motion, Lucide React, React Router, TanStack Query, Vite PWA
+- **Backend:** Node.js, Express, Socket.IO, Zod, Multer, Express Rate Limit, `@google/genai`
+- **Database & Auth:** Firebase Authentication (Google Sign-In) & Cloud Firestore with hardened security rules (`firestore.rules`)
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Local Development
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. Configure environment variables based on `.env.example` (set `GEMINI_API_KEY` in environment or Secrets).
+3. Start the full-stack server (Express + Socket.IO + Vite middleware on port 3000):
+   ```bash
+   npm run dev
+   ```
 
-</div>
+## Production Build & Docker Deployment
+```bash
+npm run build
+npm start
+```
+Or deploy with Docker:
+```bash
+docker compose up --build -d
+```

@@ -1,0 +1,6 @@
+{
+  "name": "Flick",
+  "description": "Create. Share. Discover. Connect. Grow. The creator-first professional social network combining immersive vertical video with purposeful networking.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
