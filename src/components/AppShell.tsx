@@ -283,6 +283,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         </button>
 
         <div className="flex items-center gap-1.5">
+          <PWAInstallButton compact />
           <button
             type="button"
             onClick={() => navigate('/opportunities')}
